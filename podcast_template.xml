@@ -10,10 +10,10 @@
     xmlns:spotify="http://www.spotify.com/ns/rss"
     xmlns:media="http://search.yahoo.com/mrss/">
     <channel>
-        <title>{{ title }}</title>
-        <atom:link href="https://feed.podbean.com/wtyppod/feed.xml" rel="self" type="application/rss+xml"/>
-        <link>https://wtyppod.podbean.com</link>
-        <description>This is a podcast about engineering disasters and systemic failures, from a leftist perspective, with jokes</description>
+        <title>{{ channel_name }}</title>
+        <atom:link href="{{ rss_url }}" rel="self" type="application/rss+xml"/>
+        <link>{{ youtube_url }}</link>
+        <description>{{ description }}</description>
         <pubDate>Wed, 17 Mar 2021 08:00:00 -0300</pubDate>
         <generator>https://podbean.com/?v=5.5</generator>
         <language>en</language>
@@ -21,28 +21,28 @@
         <category>Technology</category>
         <ttl>1440</ttl>
         <itunes:subtitle></itunes:subtitle>
-        <itunes:summary>This is a podcast about engineering disasters and systemic failures, from a leftist perspective, with jokes</itunes:summary>
-        <itunes:author>wtyppod</itunes:author>
+        <itunes:summary>{{ description }}</itunes:summary>
+        <itunes:author>{{ channel_name }}</itunes:author>
         <itunes:category text="Technology" />
         <itunes:owner>
             <itunes:name>y2p</itunes:name>
-            <itunes:email>wtyppod@gmail.com</itunes:email>
+            <itunes:email>nope@nope.com</itunes:email>
         </itunes:owner>
         <itunes:block>No</itunes:block>
         <itunes:explicit>no</itunes:explicit>
-        <itunes:image href="https://pbcdn1.podbean.com/imglogo/image-logo/6563527/danger-not-only-will-this-kill-you-it-will-hurt-19375548_pod.jpg" />
+        <itunes:image href="{{ image_url }}" />
         <image>
-            <url>https://pbcdn1.podbean.com/imglogo/image-logo/6563527/danger-not-only-will-this-kill-you-it-will-hurt-19375548_pod.jpg</url>
+            <url>{{ image_url }}</url>
             <title>{{ title }}</title>
-            <link>https://wtyppod.podbean.com</link>
+            <link>{{ youtube_url }}</link>
             <width>144</width>
             <height>144</height>
         </image>
         <item>
             <title>{{ title }}</title>
             <itunes:title>{{ title }}</itunes:title>
-            <link>https://wtyppod.podbean.com/e/well-theres-your-problem-bonus-episode-13-preview-the-bradley-fighting-vehicle/</link>
-            <comments>https://wtyppod.podbean.com/e/well-theres-your-problem-bonus-episode-13-preview-the-bradley-fighting-vehicle/#comments</comments>
+            <link>{{ youtube_url }}</link>
+            <comments>{{ youtube_url }}</comments>
             <pubDate>Mon, 15 Mar 2021 12:13:46 -0300</pubDate>
             <guid isPermaLink="false">wtyppod.podbean.com/ed83a6ee-81a7-3482-8284-48b1e29e6807</guid>
             <description>{{ description }}</description>
@@ -56,7 +56,7 @@
             <itunes:duration>08:21</itunes:duration>
             <itunes:episode>1</itunes:episode>
             <itunes:episodeType>full</itunes:episodeType>
-            <media:content url="https://pbcdn1.podbean.com/imglogo/ep-logo/pbblog6563527/WTYP_bonus_13_bradley.jpg" medium="image">
+            <media:content url="{{ image_url }}" medium="image">
                 <media:title type="html">{{ description }}</media:title>
             </media:content>
         </item>
