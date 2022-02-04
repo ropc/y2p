@@ -9,6 +9,7 @@ python = "^3.10"
 youtube_dl = "^2021.3.14"
 Jinja2 = "^2.11.3"
 boto3 = "^1.17.36"
+pydantic = "^1.8.2"
 
 [tool.poetry.dev-dependencies]
 ipython = "^7.21.0"

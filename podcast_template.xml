@@ -10,7 +10,7 @@
     xmlns:spotify="http://www.spotify.com/ns/rss"
     xmlns:media="http://search.yahoo.com/mrss/">
     <channel>
-        <title>Youtube to Podcast</title>
+        <title>{{ title }}</title>
         <atom:link href="https://feed.podbean.com/wtyppod/feed.xml" rel="self" type="application/rss+xml"/>
         <link>https://wtyppod.podbean.com</link>
         <description>This is a podcast about engineering disasters and systemic failures, from a leftist perspective, with jokes</description>
@@ -33,7 +33,7 @@
         <itunes:image href="https://pbcdn1.podbean.com/imglogo/image-logo/6563527/danger-not-only-will-this-kill-you-it-will-hurt-19375548_pod.jpg" />
         <image>
             <url>https://pbcdn1.podbean.com/imglogo/image-logo/6563527/danger-not-only-will-this-kill-you-it-will-hurt-19375548_pod.jpg</url>
-            <title>Well There's Your Problem</title>
+            <title>{{ title }}</title>
             <link>https://wtyppod.podbean.com</link>
             <width>144</width>
             <height>144</height>
