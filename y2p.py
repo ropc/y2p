@@ -1,7 +1,7 @@
 import json
 import os
 import boto3
-import youtube_dl as ytdl
+import yt_dlp as ytdl
 from botocore.client import ClientError
 from urllib.parse import urljoin
 from typing import List, Mapping
@@ -15,8 +15,15 @@ S3_URL = f'https://{S3_BUCKET}.s3.amazonaws.com/'
 
 
 CONFIG = {
-    'format': 'bestaudio/best',
+    'format': 'bestaudio[ext=m4a]/bestaudio[ext=mp4]',
     'outtmpl': './%(id)s.%(ext)s',
+    'postprocessors': [{
+        # Embed metadata in video using ffmpeg.
+        # ℹ️ See yt_dlp.postprocessor.FFmpegMetadataPP for the arguments it accepts
+        'key': 'FFmpegMetadata',
+        'add_chapters': True,
+        'add_metadata': True,
+    }],
 }
 
 
