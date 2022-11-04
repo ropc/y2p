@@ -97,6 +97,7 @@ def main(youtube_urls: List[str], force=False):
 
     print('uploaded audio to', audio_s3_url)
     print('uploaded rss to', rss_s3_url)
+    print('use rss feed at', rss_public_url)
 
     # cleanup
     os.remove(rss_filename)
