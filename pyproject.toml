@@ -1,21 +1,27 @@
-[tool.poetry]
+[project]
+authors = [
+    {name = "ropc", email = "1666878+ropc@users.noreply.github.com"},
+]
+requires-python = ">=3.10,<4.0"
+dependencies = [
+    "Jinja2<4.0.0,>=3.1.2",
+    "boto3<2.0.0,>=1.17.36",
+    "pydantic<2.0.0,>=1.8.2",
+    "yt-dlp<2024.0.0,>=2023.3.4",
+]
 name = "y2p"
 version = "0.1.0"
 description = ""
-authors = ["ropc <1666878+ropc@users.noreply.github.com>"]
 
-[tool.poetry.dependencies]
-python = "^3.10"
-youtube_dl = "^2021.3.14"
-Jinja2 = "^2.11.3"
-boto3 = "^1.17.36"
-pydantic = "^1.8.2"
-yt-dlp = "^2022.8.8"
+[tool.pdm]
+[tool.pdm.dev-dependencies]
+dev = [
+    "ipython<9.0.0,>=8.13.2",
+    "rope<2.0.0,>=1.8.0",
+]
 
-[tool.poetry.dev-dependencies]
-ipython = "^7.21.0"
-rope = "^0.18.0"
-
+[tool.pdm.build]
+includes = []
 [build-system]
-requires = ["poetry-core>=1.0.0"]
-build-backend = "poetry.core.masonry.api"
+requires = ["pdm-backend"]
+build-backend = "pdm.backend"
