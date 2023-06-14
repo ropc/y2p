@@ -138,6 +138,7 @@ def main(youtube_urls: List[str], metadata_store_path: str, output_dir: str, ext
         rendered_template = template.render(
             feed=RenderableFeed.from_feed(feed),
             rss_url=rss_url,
+            external_url=external_url,
         )
         with open(os.path.join(output_dir, feed_filename), 'w+') as f:
             f.write(rendered_template)
