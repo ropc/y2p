@@ -154,9 +154,15 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
-    parser.add_argument('metadata_store_path')
-    parser.add_argument('output_dir')
-    parser.add_argument('external_url')
+    parser.add_argument('--metadata-store-path',
+                        default=os.getenv('METADATA_PATH'),
+                        required=os.getenv('METADATA_PATH') is None)
+    parser.add_argument('--output-dir',
+                        default=os.getenv('OUTPUT_DIR'),
+                        required=os.getenv('OUTPUT_DIR') is None)
+    parser.add_argument('--external-url',
+                        default=os.getenv('EXTERNAL_URL'),
+                        required=os.getenv('EXTERNAL_URL') is None)
     parser.add_argument('urls', nargs='+')
     args = parser.parse_args()
 
