@@ -1,107 +1,155 @@
+from dataclasses import dataclass
 import json
 import os
-import boto3
-import yt_dlp as ytdl
-from botocore.client import ClientError
+import yt_dlp
 from urllib.parse import urljoin
-from typing import List, Mapping
-from jinja2 import Template
+from typing import Iterator, List, Dict, Set, Tuple
+from jinja2 import Environment, Template, FileSystemLoader, select_autoescape
 from pydantic import BaseModel
 
 
-PUBLIC_URL = os.getenv('PUBLIC_URL')
-S3_BUCKET = os.getenv('S3_BUCKET')
-S3_URL = f'https://{S3_BUCKET}.s3.amazonaws.com/'
-
-
-CONFIG = {
-    'format': 'bestaudio[ext=m4a]/bestaudio[ext=mp4]',
-    'outtmpl': './%(id)s.%(ext)s',
-    'postprocessors': [{
-        # Embed metadata in video using ffmpeg.
-        # ℹ️ See yt_dlp.postprocessor.FFmpegMetadataPP for the arguments it accepts
-        'key': 'FFmpegMetadata',
-        'add_chapters': True,
-        'add_metadata': True,
-    }],
-}
+def build_yt_dlp_config(output_dir: str):
+    return {
+        'format': 'bestaudio[ext=m4a]',
+        'outtmpl': os.path.join(output_dir, '%(id)s.%(ext)s'),
+        'postprocessors': [{
+            # Embed metadata in video using ffmpeg.
+            # ℹ️ See yt_dlp.postprocessor.FFmpegMetadataPP for the arguments it accepts
+            'key': 'FFmpegMetadata',
+            'add_chapters': True,
+            'add_metadata': True,
+        }],
+    }
 
 
 class Item(BaseModel):
     youtube_url: str
-    audio_s3_url: str
+    audio_filename: str
+    title: str
+    upload_date: str  # this is formatted as YYYYMMDD
+    channel_id: str
+    thumbnail_url: str
+    description: str
 
+    @property
+    def pud_date(self):
+        return self.upload_date
 
 class Feed(BaseModel):
     channel_id: str
-    items: Mapping[str, Item]
+    channel_name: str
+    channel_url: str
+    items: Dict[str, Item]
+
+    def __hash__(self) -> int:
+        return self.channel_id.__hash__()
 
 class Metadata(BaseModel):
-    feeds: Mapping[str, Feed]
+    feeds: Dict[str, Feed]
+
+@dataclass
+class Channel:
+    channel_id: str
+    channel_name: str
+    channel_url: str
+
+@dataclass
+class RenderableFeed(Channel):
+    items: List[Item]
+    
+    @property
+    def image_url(self):
+        return self.items[0].thumbnail_url
+
+    @classmethod
+    def from_feed(cls, feed: Feed) -> 'RenderableFeed':
+        return cls(
+            channel_id=feed.channel_id,
+            channel_name=feed.channel_name,
+            channel_url=feed.channel_url,
+            items=sorted(feed.items.values(), key=lambda x: x.upload_date, reverse=True),
+        )
 
 
-def exists_s3(s3_client, bucket: str, key: str):
-    try:
-        s3_client.head_object(Bucket=bucket, Key=key)
-    except ClientError as e:
-        return e.response.get('Error', {}).get('Code') != '404'
-    return True
+def generate_items(yt: yt_dlp.YoutubeDL, youtube_urls: List[str]) -> Iterator[Tuple[Item, Channel]]:
+    for url in youtube_urls:
+        info = yt.extract_info(url, download=False, process=False)
 
-def main(youtube_urls: List[str], force=False):
-    assert S3_URL is not None
-    assert PUBLIC_URL is not None
+        item = Item(
+            youtube_url=url,
+            audio_filename=f"{info['id']}.m4a",
+            title=info['title'],
+            upload_date=info['upload_date'],
+            channel_id=info['channel_id'],
+            thumbnail_url=info['thumbnail'],
+            description=info['description']
+        )
 
-    with ytdl.YoutubeDL(CONFIG) as yt:
-        info = yt.extract_info(youtube_urls[0], download=False)
-        audio_local_path = yt.prepare_filename(info)
+        channel = Channel(
+            channel_id=info['channel_id'],
+            channel_name=info['channel'],
+            channel_url=info['channel_url'],
+        )
 
-        # figure out urls
-        filename = f"{info['id']}.{info['ext']}"
-        audio_s3_path = urljoin('audio/', filename)
-        audio_s3_url = urljoin(S3_URL, audio_s3_path)
-        audio_public_url = urljoin(PUBLIC_URL, audio_s3_path)
+        yield (item, channel)
 
-        rss_filename = f"{info['id']}.rss"
-        rss_path = urljoin('rss/', rss_filename)
-        rss_s3_url = urljoin(S3_URL, rss_path)
-        rss_public_url = urljoin(PUBLIC_URL, rss_path)
 
-        print(f'will upload {audio_s3_url} and use in {rss_public_url}')
-        s3_client = boto3.client('s3')
+def main(youtube_urls: List[str], metadata_store_path: str, output_dir: str, external_url: str):
+    metadata = Metadata.parse_file(metadata_store_path) if os.path.exists(metadata_store_path) else Metadata(feeds=[])
 
-        if not force and exists_s3(s3_client, S3_BUCKET, rss_path) and exists_s3(s3_client, S3_BUCKET, audio_s3_path):
-            print(f'{rss_path} and {audio_s3_path} already exist in s3 bucket, nothing to upload')
-            return 0
+    dl_config = build_yt_dlp_config(os.path.join(output_dir, 'audio'))
 
-        yt.download(youtube_urls)
+    feeds_to_render: Set[Feed] = set()
 
-    s3_client.upload_file(audio_local_path, 'ropc-y2p', audio_s3_path)
+    with yt_dlp.YoutubeDL(dl_config) as yt:
+        filtered_download_urls = []    
+        for (item, channel) in generate_items(yt, youtube_urls):
+            feed = metadata.feeds.get(channel.channel_id)
+            if not feed:
+                feed = Feed(channel_id=channel.channel_id,
+                            channel_name=channel.channel_name,
+                            channel_url=channel.channel_url,
+                            items=[])
+            metadata.feeds[channel.channel_id] = feed
+            if item.youtube_url in feed.items:
+                continue
+            feed.items[item.youtube_url] = item
+            filtered_download_urls.append(item.youtube_url)
+            feeds_to_render.add(feed)
 
-    with open('podcast_template.xml') as f:
-        template = Template('\n'.join(f.readlines()))
+        if len(filtered_download_urls) > 0:
+            yt.download(filtered_download_urls)
 
-    rendered_template = template.render(
-        audio_url=audio_public_url,
-        title=info['title'],
-        description=info['description'],
-        channel_name=info['channel'],
-        image_url=info['thumbnail'],
-        youtube_url=info['webpage_url'],
-        rss_url=rss_public_url,
+    if len(feeds_to_render) == 0:
+        print('nothing to update')
+        return
+
+    jinja_env = Environment(
+        loader=FileSystemLoader('./'),
+        autoescape=select_autoescape(),
+        trim_blocks=True,
+        lstrip_blocks=True,
     )
+    def join_path(paths: List[str]):
+        return os.path.join(*paths)
+    jinja_env.filters['join_path'] = join_path
+    template = jinja_env.get_template('podcast_template.xml')
 
-    with open(rss_filename, 'w+') as f:
-        f.write(rendered_template)
+    for feed in feeds_to_render:
+        feed_filename = f'{feed.channel_id}.rss'
+        rss_url = urljoin(external_url, feed_filename)
+        rendered_template = template.render(
+            feed=RenderableFeed.from_feed(feed),
+            rss_url=rss_url,
+            external_url=external_url,
+        )
+        with open(os.path.join(output_dir, feed_filename), 'w+') as f:
+            f.write(rendered_template)
 
-    s3_client.upload_file(rss_filename, S3_BUCKET, rss_path)
+        print(f'updated rss feed for {feed.channel_name}: {rss_url}')
 
-    print('uploaded audio to', audio_s3_url)
-    print('uploaded rss to', rss_s3_url)
-    print('use rss feed at', rss_public_url)
-
-    # cleanup
-    os.remove(rss_filename)
-    os.remove(audio_local_path)
+    with open(metadata_store_path, 'w+') as f:
+        f.write(metadata.json())
 
     return 0
 
@@ -109,8 +157,16 @@ if __name__ == "__main__":
     import argparse
 
     parser = argparse.ArgumentParser()
+    parser.add_argument('--metadata-store-path',
+                        default=os.getenv('METADATA_PATH'),
+                        required=os.getenv('METADATA_PATH') is None)
+    parser.add_argument('--output-dir',
+                        default=os.getenv('OUTPUT_DIR'),
+                        required=os.getenv('OUTPUT_DIR') is None)
+    parser.add_argument('--external-url',
+                        default=os.getenv('EXTERNAL_URL'),
+                        required=os.getenv('EXTERNAL_URL') is None)
     parser.add_argument('urls', nargs='+')
-    parser.add_argument('-f', '--force', action='store_true', default=False)
     args = parser.parse_args()
 
-    exit(main(args.urls, force=args.force))
+    exit(main(args.urls, args.metadata_store_path, args.output_dir, args.external_url))
