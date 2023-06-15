@@ -130,6 +130,9 @@ def main(youtube_urls: List[str], metadata_store_path: str, output_dir: str, ext
         trim_blocks=True,
         lstrip_blocks=True,
     )
+    def join_path(paths: List[str]):
+        return os.path.join(*paths)
+    jinja_env.filters['join_path'] = join_path
     template = jinja_env.get_template('podcast_template.xml')
 
     for feed in feeds_to_render:

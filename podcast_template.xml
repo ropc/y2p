@@ -48,7 +48,7 @@
             <guid isPermaLink="false">wtyppod.podbean.com/ed83a6ee-81a7-3482-8284-48b1e29e6807</guid>
             <description>{{ item.description }}</item.description>
             <content:encoded>{{ item.description }}</content:encoded>
-            <enclosure url="{{ external_url }}/audio/{{ item.audio_filename }}" length="16080053" type="audio/mp4"/>
+            <enclosure url="{{ [external_url, 'audio', item.audio_filename]|join_path }}" length="16080053" type="audio/mp4"/>
             <itunes:subtitle>{{ item.description }}</itunes:subtitle>
             <itunes:summary>{{ item.description }}</itunes:summary>
             <itunes:author>y2p</itunes:author>
