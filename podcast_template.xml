@@ -7,7 +7,8 @@
     xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
     xmlns:googleplay="http://www.google.com/schemas/play-podcasts/1.0"
     xmlns:spotify="http://www.spotify.com/ns/rss"
-    xmlns:media="http://search.yahoo.com/mrss/">
+    xmlns:media="http://search.yahoo.com/mrss/"
+    xmlns:podcast="https://podcastindex.org/namespace/1.0">
     <channel>
         <title>{{ feed.channel_name }}</title>
         <atom:link href="{{ rss_url }}" rel="self" type="application/rss+xml"/>
@@ -28,7 +29,7 @@
             <itunes:email>nope@nope.com</itunes:email>
         </itunes:owner>
         <itunes:block>No</itunes:block>
-        <itunes:explicit>no</itunes:explicit>
+        <itunes:explicit>false</itunes:explicit>
         <itunes:image href="{{ feed.image_url }}" />
         <image>
             <url>{{ feed.image_url }}</url>
@@ -45,7 +46,7 @@
             <comments>{{ item.youtube_url }}</comments>
             <pubDate>Mon, 15 Mar 2021 12:13:46 -0300</pubDate>
             <guid isPermaLink="false">wtyppod.podbean.com/ed83a6ee-81a7-3482-8284-48b1e29e6807</guid>
-            <description>{{ item.description }}</description>
+            <description><![CDATA[{{ item.description }}]]></description>
             <content:encoded>{{ item.description }}</content:encoded>
             <enclosure url="{{ [external_url, 'audio', item.audio_filename]|join_path }}" length="16080053" type="audio/mp4"/>
             <itunes:subtitle>{{ item.description }}</itunes:subtitle>
@@ -56,6 +57,7 @@
             <itunes:duration>08:21</itunes:duration>
             <itunes:episode>1</itunes:episode>
             <itunes:episodeType>full</itunes:episodeType>
+            <itunes:image href="{{ item.thumbnail_url }}" />
             <media:content url="{{ feed.image_url }}" medium="image">
                 <media:title type="html">{{ item.description }}</media:title>
             </media:content>
