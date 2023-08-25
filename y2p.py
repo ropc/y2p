@@ -1,10 +1,10 @@
 from dataclasses import dataclass
-import json
 import os
 import yt_dlp
+import datetime
 from urllib.parse import urljoin
 from typing import Iterator, List, Dict, Set, Tuple
-from jinja2 import Environment, Template, FileSystemLoader, select_autoescape
+from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pydantic import BaseModel
 
 
@@ -30,10 +30,12 @@ class Item(BaseModel):
     channel_id: str
     thumbnail_url: str
     description: str
+    duration: int
 
     @property
-    def pud_date(self):
-        return self.upload_date
+    def pub_date(self):
+        date = datetime.datetime.strptime(self.upload_date, '%Y%m%d').replace(tzinfo=datetime.timezone.utc)
+        return date.strftime('%a, %d %b %Y %X %z')
 
 class Feed(BaseModel):
     channel_id: str
@@ -82,7 +84,8 @@ def generate_items(yt: yt_dlp.YoutubeDL, youtube_urls: List[str]) -> Iterator[Tu
             upload_date=info['upload_date'],
             channel_id=info['channel_id'],
             thumbnail_url=info['thumbnail'],
-            description=info['description']
+            description=info['description'],
+            duration=info['duration'],
         )
 
         channel = Channel(
