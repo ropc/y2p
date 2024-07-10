@@ -6,7 +6,7 @@ requires-python = ">=3.10,<4.0"
 dependencies = [
     "Jinja2<4.0.0,>=3.1.2",
     "pydantic<2.0.0,>=1.8.2",
-    "yt-dlp<2024.0.0,>=2023.3.4",
+    "yt-dlp<2025.0.0,>=2023.3.4",
 ]
 name = "y2p"
 version = "0.1.0"
