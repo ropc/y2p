@@ -1,3 +1,13 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# dependencies = [
+#   "yt-dlp",
+#   "Jinja2>=3.1.2,<4",
+#   "pydantic>=1.8.2,<3",
+#   "python-dotenv>=1.2.4",
+# ]
+# ///
+
 from dataclasses import dataclass
 import os
 import yt_dlp
@@ -75,30 +85,31 @@ class RenderableFeed(Channel):
 
 def generate_items(yt: yt_dlp.YoutubeDL, youtube_urls: List[str]) -> Iterator[Tuple[Item, Channel]]:
     for url in youtube_urls:
-        info = yt.extract_info(url, download=False, process=False)
+        info = yt.extract_info(url, download=False, process=True)
+        entries = info.get('entries', [info])  # allow for playlists
+        for entry in entries:
+            item = Item(
+                youtube_url=entry['original_url'],
+                audio_filename=f"{entry['id']}.m4a",
+                title=entry['title'],
+                upload_date=entry['upload_date'],
+                channel_id=entry['channel_id'],
+                thumbnail_url=entry['thumbnail'],
+                description=entry['description'],
+                duration=entry['duration'],
+            )
 
-        item = Item(
-            youtube_url=url,
-            audio_filename=f"{info['id']}.m4a",
-            title=info['title'],
-            upload_date=info['upload_date'],
-            channel_id=info['channel_id'],
-            thumbnail_url=info['thumbnail'],
-            description=info['description'],
-            duration=info['duration'],
-        )
+            channel = Channel(
+                channel_id=entry['channel_id'],
+                channel_name=entry['channel'],
+                channel_url=entry['channel_url'],
+            )
 
-        channel = Channel(
-            channel_id=info['channel_id'],
-            channel_name=info['channel'],
-            channel_url=info['channel_url'],
-        )
-
-        yield (item, channel)
+            yield (item, channel)
 
 
 def main(youtube_urls: List[str], metadata_store_path: str, output_dir: str, external_url: str):
-    metadata = Metadata.parse_file(metadata_store_path) if os.path.exists(metadata_store_path) else Metadata(feeds=[])
+    metadata = Metadata.parse_file(metadata_store_path) if os.path.exists(metadata_store_path) else Metadata(feeds={})
 
     dl_config = build_yt_dlp_config(os.path.join(output_dir, 'audio'))
 
@@ -112,7 +123,7 @@ def main(youtube_urls: List[str], metadata_store_path: str, output_dir: str, ext
                 feed = Feed(channel_id=channel.channel_id,
                             channel_name=channel.channel_name,
                             channel_url=channel.channel_url,
-                            items=[])
+                            items={})
             metadata.feeds[channel.channel_id] = feed
             if item.youtube_url in feed.items:
                 continue
@@ -158,6 +169,9 @@ def main(youtube_urls: List[str], metadata_store_path: str, output_dir: str, ext
 
 if __name__ == "__main__":
     import argparse
+    from dotenv import load_dotenv
+
+    load_dotenv()
 
     parser = argparse.ArgumentParser()
     parser.add_argument('--metadata-store-path',
