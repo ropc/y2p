@@ -1,13 +1,4 @@
-#!/usr/bin/env -S uv run --script
-# /// script
-# dependencies = [
-#   "yt-dlp",
-#   "Jinja2>=3.1.2,<4",
-#   "pydantic>=1.8.2,<3",
-#   "python-dotenv>=1.2.4",
-# ]
-# ///
-
+import argparse
 from dataclasses import dataclass
 import os
 import yt_dlp
@@ -16,6 +7,7 @@ from urllib.parse import urljoin
 from typing import Iterator, List, Dict, Set, Tuple
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from pydantic import BaseModel
+from dotenv import load_dotenv
 
 
 def build_yt_dlp_config(output_dir: str):
@@ -108,7 +100,7 @@ def generate_items(yt: yt_dlp.YoutubeDL, youtube_urls: List[str]) -> Iterator[Tu
             yield (item, channel)
 
 
-def main(youtube_urls: List[str], metadata_store_path: str, output_dir: str, external_url: str):
+def run(youtube_urls: List[str], metadata_store_path: str, output_dir: str, external_url: str):
     metadata = Metadata.parse_file(metadata_store_path) if os.path.exists(metadata_store_path) else Metadata(feeds={})
 
     dl_config = build_yt_dlp_config(os.path.join(output_dir, 'audio'))
@@ -167,10 +159,7 @@ def main(youtube_urls: List[str], metadata_store_path: str, output_dir: str, ext
 
     return 0
 
-if __name__ == "__main__":
-    import argparse
-    from dotenv import load_dotenv
-
+def main():
     load_dotenv()
 
     parser = argparse.ArgumentParser()
@@ -186,4 +175,4 @@ if __name__ == "__main__":
     parser.add_argument('urls', nargs='+')
     args = parser.parse_args()
 
-    exit(main(args.urls, args.metadata_store_path, args.output_dir, args.external_url))
+    exit(run(args.urls, args.metadata_store_path, args.output_dir, args.external_url))
